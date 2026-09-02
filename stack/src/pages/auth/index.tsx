@@ -1,3 +1,4 @@
+import axiosInstance from "@/lib/axiosinstance";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,18 +23,23 @@ const index = () => {
     setform({ ...form, [e.target.id]: e.target.value });
   };
   const handlesubmit = async (e: any) => {
-    e.preventDefault();
-    if (!form.email || !form.password) {
-      toast.error("ALL Fields are required");
-      return;
-    }
-    try {
+  e.preventDefault();
+  if (!form.email || !form.password) {
+    toast.error("ALL Fields are required");
+    return;
+  }
+  try {
+    const res = await axiosInstance.post("/user/login", form);
+    if (res.data.requireOTP) {
+      router.push(`/verify-otp?userId=${res.data.userId}`);
+    } else {
       await Login(form);
       router.push("/");
-    } catch (error) {
-      console.log(error);
     }
-  };
+  } catch (error: any) {
+    toast.error(error.response?.data?.message || "Something went wrong");
+  }
+};
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
@@ -142,7 +148,7 @@ const index = () => {
                 {loading ? "loading" : "Log in"}
               </Button>
               <div className="text-center text-sm">
-                <Link href="#" className="text-blue-600 hover:underline">
+                <Link href="/forgot-password" className="text-blue-600 hover:underline">
                   Forgot your password?
                 </Link>
               </div>

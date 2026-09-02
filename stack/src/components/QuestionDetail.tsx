@@ -18,7 +18,7 @@ import { Textarea } from "./ui/textarea";
 import { toast } from "react-toastify";
 import { useRouter } from "next/router";
 import axiosInstance from "@/lib/axiosinstance";
-import MainLayout from "@/layout/MainLayout";
+import MainLayout from "@/layout/MainLayout"
 import { useAuth } from "@/lib/AuthContext";
 const questionData = {
   id: 3,

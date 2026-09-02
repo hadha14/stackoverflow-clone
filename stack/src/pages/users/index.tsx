@@ -1,44 +1,70 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import MainLayout from "@/layout/MainLayout";
+import { useAuth } from "@/lib/AuthContext";
 import axiosInstance from "@/lib/axiosinstance";
-import { Calendar, Search } from "lucide-react";
-import Link from "next/link";
+import { Calendar, Edit, Plus, X } from "lucide-react";
+import { useRouter } from "next/router";
 import React, { useEffect, useState } from "react";
-const users = [
-  {
-    id: 1,
-    name: "John Doe",
-    username: "johndoe",
-    joinDate: "2019-03-15",
-  },
-  {
-    id: 2,
-    name: "Felix Rodriguez",
-    username: "Felix.leg",
-    joinDate: "2020-07-22",
-  },
-  {
-    id: 3,
-    name: "Alex Smith",
-    username: "Aledi5",
-    joinDate: "2023-11-10",
-  },
-  {
-    id: 4,
-    name: "Sarah Johnson",
-    username: "PR0X",
-    joinDate: "2024-01-05",
-  },
-];
+import { toast } from "react-toastify";
+const getUserData = (id: string) => {
+  const users = {
+    "1": {
+      id: 1,
+      name: "John Doe",
+      joinDate: "2019-03-15",
+      about:
+        "Full-stack developer with 8+ years of experience in JavaScript, React, and Node.js. Passionate about clean code and helping others learn programming. I enjoy working on open-source projects and contributing to the developer community.",
+      tags: [
+        "javascript",
+        "react",
+        "node.js",
+        "typescript",
+        "python",
+        "mongodb",
+      ],
+    },
+  };
+  return users[id as keyof typeof users] || users["1"];
+};
 const index = () => {
+  const { user } = useAuth();
+  const router = useRouter();
+  const { id } = router.query;
   const [users, setusers] = useState<any>(null);
   const [loading, setloading] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [loginHistory, setLoginHistory] = useState<any[]>([]);
+  const [editForm, setEditForm] = useState({
+    name: users?.name || "",
+    about: users?.about || "",
+    tags: users?.tags || [],
+  });
+  const [newTag, setNewTag] = useState("");
+  const [userPoints, setUserPoints] = useState(0);
+const [transferTo, setTransferTo] = useState("");
+const [transferPoints, setTransferPoints] = useState(0);
+const [transferMsg, setTransferMsg] = useState("");
+
   useEffect(() => {
     const fetchuser = async () => {
       try {
         const res = await axiosInstance.get("/user/getalluser");
-        setusers(res.data.data);
+        const matcheduser = res.data.data.find((u: any) => u._id === id);
+        setusers(matcheduser);
+        setUserPoints(matcheduser?.points || 0);
       } catch (error) {
         console.log(error);
       } finally {
@@ -46,7 +72,17 @@ const index = () => {
       }
     };
     fetchuser();
-  }, []);
+
+    const fetchLoginHistory = async () => {
+      try {
+        const res = await axiosInstance.get(`/user/loginhistory/${id}`);
+        setLoginHistory(res.data.loginHistory);
+      } catch (error) {
+        console.log(error);
+      }
+    };
+    fetchLoginHistory();
+  }, [id]);
   if (loading) {
     return (
       <MainLayout>
@@ -55,53 +91,339 @@ const index = () => {
     );
   }
   if (!users || users.length === 0) {
-    return (
-      <div className="text-center text-gray-500 mt-4">No users found.</div>
-    );
+    return <div className="text-center text-gray-500 mt-4">No user found.</div>;
   }
+
+  const handleSaveProfile = async () => {
+    try {
+      const res = await axiosInstance.patch(`/user/update/${user?._id}`, {
+        editForm,
+      });
+      if (res.data.data) {
+        const updatedUser = {
+          ...users,
+          name: editForm.name,
+          about: editForm.about,
+          tags: editForm.tags,
+        };
+
+        setusers(updatedUser);
+        setIsEditing(false);
+        toast.success("Profile updated successfully!");
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error("Something went wrong");
+    }
+  };
+
+  const handleAddTag = () => {
+    const trimmedTag = newTag.trim();
+    if (trimmedTag && !editForm.tags.includes(trimmedTag)) {
+      setEditForm({ ...editForm, tags: [...editForm.tags, trimmedTag] });
+      setNewTag("");
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setEditForm({
+      ...editForm,
+      tags: editForm.tags.filter((tag: any) => tag !== tagToRemove),
+    });
+  };
+
+  const currentUserId = user?._id;
+  const isOwnProfile = id === currentUserId;
   return (
     <MainLayout>
       <div className="max-w-6xl">
-        <h1 className="text-xl lg:text-2xl font-semibold mb-6">Users</h1>
+        {/* User Header */}
+        <div className="flex flex-col lg:flex-row items-start lg:items-center gap-6 mb-8">
+          <Avatar className="w-24 h-24 lg:w-32 lg:h-32">
+            <AvatarFallback className="text-2xl lg:text-3xl">
+              {users.name
+                .split(" ")
+                .map((n: any) => n[0])
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
 
-        <div className="mb-6">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <Input placeholder="Filter by user" className="pl-10" />
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold text-gray-800 mb-1">
+                  {users.name}
+                </h1>
+              </div>
+
+              {isOwnProfile && (
+                <Dialog open={isEditing} onOpenChange={setIsEditing}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="flex items-center gap-2 bg-transparent"
+                    >
+                      <Edit className="w-4 h-4" />
+                      Edit Profile
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white text-gray-900">
+                    <DialogHeader>
+                      <DialogTitle>Edit Profile</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-6 py-4">
+                      {/* Basic Information */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold">
+                          Basic Information
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="name">Display Name</Label>
+                            <Input
+                              id="name"
+                              value={editForm.name}
+                              onChange={(e) =>
+                                setEditForm({
+                                  ...editForm,
+                                  name: e.target.value,
+                                })
+                              }
+                              placeholder="Your display name"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      {/* About Section */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold">About</h3>
+                        <div>
+                          <Label htmlFor="about">About Me</Label>
+                          <Textarea
+                            id="about"
+                            value={editForm.about}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                about: e.target.value,
+                              })
+                            }
+                            placeholder="Tell us about yourself, your experience, and interests..."
+                            className="min-h-32"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Tags/Skills Section */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold">
+                          Skills & Technologies
+                        </h3>
+
+                        <div className="space-y-3">
+                          <div className="flex gap-2">
+                            <Input
+                              value={newTag}
+                              onChange={(e) => setNewTag(e.target.value)}
+                              placeholder="Add a skill or technology"
+                              onKeyPress={(e) =>
+                                e.key === "Enter" && handleAddTag()
+                              }
+                            />
+                            <Button
+                              onClick={handleAddTag}
+                              variant="outline"
+                              size="sm"
+                              className="bg-orange-600 text-white"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </Button>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            {editForm.tags.map((tag: any) => {
+                              return (
+                                <Badge
+                                  key={tag}
+                                  variant="secondary"
+                                  className="bg-orange-100 text-orange-800 flex items-center gap-1"
+                                >
+                                  {tag}
+                                  <button
+                                    onClick={() => handleRemoveTag(tag)}
+                                    className="ml-1 hover:text-red-600"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </Badge>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex justify-end gap-3 pt-4 border-t">
+                        <Button
+                          variant="outline"
+                          onClick={() => setIsEditing(false)}
+                          className="bg-white text-gray-800 hover:text-gray-900"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          onClick={handleSaveProfile}
+                          className="bg-blue-600 hover:bg-blue-700"
+                        >
+                          Save Changes
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 mb-4">
+              <div className="flex items-center">
+                <Calendar className="w-4 h-4 mr-1" />
+                Member since{" "}
+                {new Date(users.joinDate).toISOString().split("T")[0]}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center space-x-6 text-sm">
+              <div className="flex items-center">
+                <div className="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                <span className="font-semibold">5</span>
+                <span className="text-gray-600 ml-1">gold badges</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-3 h-3 bg-gray-400 rounded-full mr-2"></div>
+                <span className="font-semibold">23</span>
+                <span className="text-gray-600 ml-1">silver badges</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-3 h-3 bg-amber-600 rounded-full mr-2"></div>
+                <span className="font-semibold">45</span>
+                <span className="text-gray-600 ml-1">bronze badges</span>
+              </div>
+            </div>
+            {/* Points Section */}
+<Card className="mt-4">
+  <CardHeader>
+    <CardTitle>⭐ My Points: {userPoints}</CardTitle>
+  </CardHeader>
+  {isOwnProfile && (
+    <CardContent>
+      <p className="text-sm text-gray-600 mb-3">Transfer points to another user:</p>
+      <input
+        type="text"
+        placeholder="Enter user ID to transfer"
+        value={transferTo}
+        onChange={(e) => setTransferTo(e.target.value)}
+        style={{ width: "100%", padding: "8px", marginBottom: "8px", border: "1px solid #ccc", borderRadius: "4px" }}
+      />
+      <input
+        type="number"
+        placeholder="Points to transfer"
+        value={transferPoints}
+        onChange={(e) => setTransferPoints(Number(e.target.value))}
+        style={{ width: "100%", padding: "8px", marginBottom: "8px", border: "1px solid #ccc", borderRadius: "4px" }}
+      />
+      <button
+        onClick={async () => {
+          try {
+            const res = await axiosInstance.post("/points/transfer", {
+              fromUserId: user?._id,
+              toUserId: transferTo,
+              points: transferPoints,
+            });
+            setTransferMsg(res.data.message);
+          } catch (err: any) {
+            setTransferMsg(err.response?.data?.message || "Something went wrong");
+          }
+        }}
+        style={{ width: "100%", padding: "10px", background: "#f48024", color: "white", border: "none", borderRadius: "4px", cursor: "pointer" }}
+      >
+        Transfer Points
+      </button>
+      {transferMsg && (
+        <p style={{ marginTop: "8px", color: transferMsg.includes("successfully") ? "green" : "red" }}>
+          {transferMsg}
+        </p>
+      )}
+    </CardContent>
+  )}
+</Card>
           </div>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {users.map((user: any) => (
-            <Link key={user._id} href={`/users/${user._id}`}>
-              <div className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
-                <div className="flex items-center mb-3">
-                  <Avatar className="w-12 h-12 mr-3">
-                    <AvatarFallback className="text-lg">
-                      {user.name
-                        .split(" ")
-                        .map((n: any) => n[0])
-                        .join("")}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold text-blue-600 hover:text-blue-800 truncate">
-                      {user.name}
-                    </h3>
-                    <p className="text-sm text-gray-600 truncate">
-                      @{user.name}
-                    </p>
-                  </div>
+        <div className="grid grid-cols-1  gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>About</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="prose max-w-none">
+                  <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+                    {users.about}
+                  </p>
                 </div>
-
-                <div className="flex items-center text-sm text-gray-600 mb-3">
-                  <Calendar className="w-4 h-4 mr-1" />
-                  <span>Joined {new Date(user.joinDate).getFullYear()}</span>
+              </CardContent>
+            </Card>
+          </div>
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Top Tags</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {users.tags.map((tag: string) => (
+                    <div
+                      key={tag}
+                      className="flex items-center justify-between"
+                    >
+                      <div>
+                        <Badge
+                          variant="secondary"
+                          className="bg-blue-100 text-blue-800 hover:bg-blue-200 cursor-pointer"
+                        >
+                          {tag}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
                 </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+        {isOwnProfile && (
+  <Card>
+    <CardHeader>
+      <CardTitle>Login History</CardTitle>
+    </CardHeader>
+    <CardContent>
+      {loginHistory.length === 0 ? (
+        <p className="text-gray-500 text-sm">No login history found.</p>
+      ) : (
+        <div className="space-y-3">
+          {loginHistory.map((entry: any, index: number) => (
+            <div key={index} className="border-b pb-3 text-sm">
+              <div className="flex flex-wrap gap-4 text-gray-600">
+                <span>🌐 Browser: <strong>{entry.browser}</strong></span>
+                <span>💻 OS: <strong>{entry.os}</strong></span>
+                <span>📱 Device: <strong>{entry.device}</strong></span>
+                <span>🔌 IP: <strong>{entry.ip}</strong></span>
+                <span>🕐 Time: <strong>{new Date(entry.loginTime).toLocaleString()}</strong></span>
               </div>
-            </Link>
+            </div>
           ))}
         </div>
+      )}
+    </CardContent>
+  </Card>
+)}
       </div>
     </MainLayout>
   );

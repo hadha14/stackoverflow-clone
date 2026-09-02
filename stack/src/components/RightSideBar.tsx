@@ -31,7 +31,7 @@ const RightSideBar = () => {
             <li className="flex items-start">
               <span className="text-blue-500 mr-2">💬</span>
               <span className="text-gray-700">
-                Results of the June 2025 Community Asks Sprint
+                Results of the June 2026 Community Asks Sprint
               </span>
             </li>
             <li className="flex items-start">

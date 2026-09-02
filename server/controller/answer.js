@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import question from "../models/question.js";
+import user from "../models/auth.js";
 
 export const Askanswer = async (req, res) => {
   const { id: _id } = req.params;
@@ -8,11 +9,16 @@ export const Askanswer = async (req, res) => {
   }
   const { noofanswer, answerbody, useranswered, userid } = req.body;
   updatenoofanswer(_id, noofanswer);
-
   try {
     const updatequestion = await question.findByIdAndUpdate(_id, {
       $addToSet: { answer: [{ answerbody, useranswered, userid }] },
     });
+
+    // Add 5 points for answering
+    if (userid) {
+      await user.findByIdAndUpdate(userid, { $inc: { points: 5 } });
+    }
+
     res.status(200).json({ data: updatequestion });
   } catch (error) {
     console.log(error);
@@ -20,6 +26,7 @@ export const Askanswer = async (req, res) => {
     return;
   }
 };
+
 const updatenoofanswer = async (_id, noofanswer) => {
   try {
     await question.findByIdAndUpdate(_id, { $set: { noofanswer: noofanswer } });
@@ -27,9 +34,10 @@ const updatenoofanswer = async (_id, noofanswer) => {
     console.log(error);
   }
 };
+
 export const deleteanswer = async (req, res) => {
   const { id: _id } = req.params;
-  const { noofanswer, answerid } = req.body;
+  const { noofanswer, answerid, userid } = req.body;
   if (!mongoose.Types.ObjectId.isValid(_id)) {
     return res.status(400).json({ message: "question unavailable" });
   }
@@ -44,6 +52,12 @@ export const deleteanswer = async (req, res) => {
         $pull: { answer: { _id: answerid } },
       }
     );
+
+    // Deduct points when answer is deleted
+    if (userid) {
+      await user.findByIdAndUpdate(userid, { $inc: { points: -5 } });
+    }
+
     res.status(200).json({ data: updatequestion });
   } catch (error) {
     console.log(error);

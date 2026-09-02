@@ -4,6 +4,7 @@ import {
   Bot,
   Building,
   FileText,
+  Globe,
   Home,
   MessageSquare,
   MessageSquareIcon,
@@ -126,6 +127,36 @@ const Sidebar = ({ isopen }: any) => {
                 Companies
               </Link>
             </li>
+
+            <li>
+            <Link
+              href="/social"
+             className="flex items-center px-2 py-2 text-gray-700 hover:bg-gray-100 rounded text-sm"
+             >
+             <Globe className="w-4 h-4 mr-2 lg:mr-3" />
+               Social Space
+            </Link>
+          </li>
+
+          <li>
+         <Link
+          href="/language"
+          className="flex items-center px-2 py-2 text-gray-700 hover:bg-gray-100 rounded text-sm"
+          >
+          <Globe className="w-4 h-4 mr-2 lg:mr-3" />
+          Language
+          </Link>
+          </li>
+
+          <li>
+           <Link
+            href="/subscription"
+            className="flex items-center px-2 py-2 text-gray-700 hover:bg-gray-100 rounded text-sm"
+            >
+            <Trophy className="w-4 h-4 mr-2 lg:mr-3" />
+            Subscription
+            </Link>
+          </li>
           </ul>
         </nav>
       </aside>

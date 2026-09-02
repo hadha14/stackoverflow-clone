@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
-const question = [
-    {
+const questions = [
+  {
     id: 1,
     votes: 0,
     answers: 0,
@@ -191,7 +191,7 @@ export default function Home() {
                         ))}
                       </div>
 
-                      <div className="flex items-center text-xs text-gray-600 shrink-0">
+                      <div className="flex items-center text-xs text-gray-600 flex-shrink-0">
                         <Link
                           href={`/users/${question.userid}`}
                           className="flex items-center"
